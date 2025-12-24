@@ -1,0 +1,88 @@
+-- Create a new database for the movie ticket booking system
+-- Make sure to replace 'your_username' and 'your_password' with your actual MySQL credentials if needed.
+CREATE DATABASE IF NOT EXISTS movie_ticket_system;
+
+-- Use the newly created database
+USE movie_ticket_system;
+
+-- Table structure for `users`
+-- This table will store user login information.
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `username` VARCHAR(50) NOT NULL UNIQUE,
+  `password` VARCHAR(255) NOT NULL
+);
+
+-- Table structure for `movies`
+-- This table stores details about the movies available.
+CREATE TABLE IF NOT EXISTS `movies` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `title` VARCHAR(100) NOT NULL,
+  `genre` VARCHAR(50),
+  `duration_minutes` INT,
+  `poster_url` VARCHAR(255) -- URL to a movie poster image
+);
+
+-- Table structure for `shows`
+-- This table links movies to specific showtimes in a theater.
+-- For simplicity, we are assuming a single theater screen.
+CREATE TABLE IF NOT EXISTS `shows` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `movie_id` INT,
+  `show_time` DATETIME NOT NULL,
+  `total_seats` INT DEFAULT 100, -- e.g., a 10x10 seating arrangement
+  FOREIGN KEY (`movie_id`) REFERENCES `movies`(`id`) ON DELETE CASCADE
+);
+
+-- Table structure for `bookings`
+-- This table records every booking made by a user.
+CREATE TABLE IF NOT EXISTS `bookings` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT,
+  `show_id` INT,
+  `booking_time` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `number_of_seats` INT,
+  `status` ENUM('CONFIRMED', 'CANCELLED') DEFAULT 'CONFIRMED',
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`show_id`) REFERENCES `shows`(`id`) ON DELETE CASCADE
+);
+
+-- Table structure for `booked_seats`
+-- This table tracks exactly which seats are booked for which booking.
+CREATE TABLE IF NOT EXISTS `booked_seats` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `booking_id` INT,
+  `show_id` INT,
+  `seat_number` VARCHAR(5) NOT NULL, -- e.g., "A5", "C10"
+  UNIQUE KEY `unique_seat_for_show` (`show_id`, `seat_number`), -- Ensures a seat is booked only once per show
+  FOREIGN KEY (`booking_id`) REFERENCES `bookings`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`show_id`) REFERENCES `shows`(`id`) ON DELETE CASCADE
+);
+
+-- Insert some sample data to get started
+
+-- Sample Users (Password is 'password' for all)
+INSERT INTO `users` (`username`, `password`) VALUES
+('john.doe', 'password'),
+('jane.smith', 'password')
+ON DUPLICATE KEY UPDATE username=username;
+
+-- Sample Movies
+INSERT INTO `movies` (`title`, `genre`, `duration_minutes`, `poster_url`) VALUES
+('Inception', 'Sci-Fi', 148, 'https://placehold.co/200x300/000000/FFFFFF?text=Inception'),
+('The Dark Knight', 'Action', 152, 'https://placehold.co/200x300/1a1a1a/FFFFFF?text=The+Dark+Knight'),
+('Interstellar', 'Sci-Fi', 169, 'https://placehold.co/200x300/000033/FFFFFF?text=Interstellar'),
+('Joker', 'Drama', 122, 'https://placehold.co/200x300/4d0000/FFFFFF?text=Joker')
+ON DUPLICATE KEY UPDATE title=title;
+
+-- Sample Shows for today and tomorrow
+-- The DATETIME format is 'YYYY-MM-DD HH:MM:SS'
+INSERT INTO `shows` (`movie_id`, `show_time`) VALUES
+(1, CONCAT(CURDATE(), ' 14:00:00')),
+(1, CONCAT(CURDATE(), ' 17:30:00')),
+(1, CONCAT(CURDATE(), ' 21:00:00')),
+(2, CONCAT(CURDATE(), ' 15:00:00')),
+(2, CONCAT(CURDATE(), ' 18:30:00')),
+(3, CONCAT(CURDATE() + INTERVAL 1 DAY, ' 16:00:00')),
+(4, CONCAT(CURDATE() + INTERVAL 1 DAY, ' 20:00:00'))
+ON DUPLICATE KEY UPDATE movie_id=movie_id;
